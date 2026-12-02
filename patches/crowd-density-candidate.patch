@@ -1,0 +1,18 @@
+--- a/Source/Char_Pool.cpp
++++ b/Source/Char_Pool.cpp
+@@ -562,7 +562,14 @@
+             ypos < kFp255_678414 - kFpOne_678664)
+         {
+             gmp_zone_info* pZoneInfo = gMap_0x370_6F6268->GetZoneInfoAt_4DF890(xpos.ToInt(), ypos.ToInt());
+-            if (static_cast<u8>(field_6_num_peds_on_screen) < static_cast<u16>(pZoneInfo->field_A_ped_density) / 25)
++            // Clausopolis crowd candidate: increase ambient foot traffic without
++            // increasing the original 50-dummy pool or changing mission-spawned actors.
++            // Preserve intentionally empty zones and cap the boosted screen target.
++            const s32 original_target = static_cast<u16>(pZoneInfo->field_A_ped_density) / 25;
++            const s32 boosted_target = original_target + original_target / 2;
++            const s32 crowd_target = original_target >= 36 ? original_target :
++                (boosted_target > 36 ? 36 : boosted_target);
++            if (static_cast<u8>(field_6_num_peds_on_screen) < crowd_target)
+             {
+                 if (gMap_0x370_6F6268->FindPavementBlockForCoord_4E4BB0(xpos.ToInt(), ypos.ToInt(), zpos))
+                 {
