@@ -29,10 +29,25 @@ def prepend(text, signature, code):
     return text[:start+1] + "\n" + code + "\n" + text[start+1:]
 
 def pedestrian(text):
+    text = replace_once(text, '#include "Ped.hpp"', """#include "Ped.hpp"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+static u32 gClausopolisCombat[5] = {0, 0, 0, 0, 0};
+#ifdef __EMSCRIPTEN__
+extern "C" EMSCRIPTEN_KEEPALIVE const u32* clausopolis_combat_stats()
+{
+    return gClausopolisCombat;
+}
+#endif
+""")
     # The unarmed attack is dispatched in ManageWeapon once per native ped update.
     # Legacy animation callbacks must no longer deal direct contact damage.
     text = replace_body(text, "void Ped::HandleClosePedInteraction_45CAA0()", "    return;")
-    text = replace_body(text, "void Ped::TakeDamage(s16 damage)", """    if (damage <= 0 || ClausopolisProtected(*this) || field_208_invulnerability > 0 ||
+    text = replace_body(text, "void Ped::TakeDamage(s16 damage)", """#ifdef GTA2_PORT
+    if (Gta2Port_BlockFriendlyFire(this)) return;
+#endif
+    if (damage <= 0 || ClausopolisProtected(*this) || field_208_invulnerability > 0 ||
         field_278_ped_state_1 == ped_state_1::dead_9 ||
         field_278_ped_state_1 == ped_state_1::immobilized_8) return;
     if (field_216_health > damage)
@@ -50,6 +65,7 @@ def pedestrian(text):
         ChangeNextPedState1_45C500(ped_state_1::immobilized_8);
         ChangeNextPedState2_45C540(ped_state_2::lying_on_floor_22);
         SetStateInitPending_433B50();
+        ++gClausopolisCombat[2];
     }""")
     text = replace_body(text, "void Ped::SetOnFire()", "    return;")
     # Route recognised attack-object collisions into nonlethal damage rather than original burning,
@@ -69,7 +85,20 @@ def pedestrian(text):
         {
             if (ClausopolisProtected(*this) ||
                 field_278_ped_state_1 == ped_state_1::dead_9 ||
-                field_278_ped_state_1 == ped_state_1::immobilized_8) return true;
+                field_278_ped_state_1 == ped_state_1::immobilized_8)
+            {
+                ++gClausopolisCombat[3];
+                return true;
+            }
+            if (pTargetPed->get_field_26_420FF0())
+            {
+                field_204_killer_id = gPedRefTable_7F8_703398->GetPedId_420F10(pTargetPed->get_field_26_420FF0());
+                field_264_killer_id_timer = 50;
+            }
+#ifdef GTA2_PORT
+            if (Gta2Port_BlockFriendlyFire(this)) return true;
+#endif
+            ++gClausopolisCombat[1];
             // Preserve the native mission hit notification without invoking a fatal hit reaction.
             gScriptManager_6F8060->RecordWeaponHit_512C00(field_200_id, pTargetPed->field_18_model, 1);
             TakeDamage(25);
@@ -106,8 +135,11 @@ def pedestrian(text):
         Weapon_30 snowball;
         snowball.set_pPed_4CCA10(this);
         // Native projectile allocation, owner tracking, movement and wall collision.
-        snowball.spawn_bullet_5DCF60(objects::pistol_bullet_265,
-            get_cam_x() + offset.x, get_cam_y() + offset.y, get_cam_z(), aim, velocity);
+        if (snowball.spawn_bullet_5DCF60(objects::pistol_bullet_265,
+            get_cam_x() + offset.x, get_cam_y() + offset.y, get_cam_z(), aim, velocity))
+            ++gClausopolisCombat[0];
+        else
+            ++gClausopolisCombat[4];
         return;
     }
     if (Ped::PedTypeIs_45EDE0(ped_type::player_2))""")
