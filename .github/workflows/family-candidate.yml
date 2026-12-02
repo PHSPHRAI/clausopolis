@@ -24,15 +24,15 @@ jobs:
           git -C research/gta2_re checkout --detach 02de8beeb766644417f195d360eba33af0ee491f
           git clone https://github.com/twogood/unshield.git research/toolchains/unshield
           git -C research/toolchains/unshield checkout --detach 0d1e7cb
-      - name: Prepare and apply candidate changes
+      - name: Prepare and apply pinned-revision candidate changes
         run: |
           cd browser-port
           source research/toolchains/emsdk/emsdk_env.sh
           python3 -c "import sys; sys.path.insert(0, 'scripts'); import build_port; build_port.prepare()"
-          git -C research/port-work/core apply --check "$GITHUB_WORKSPACE/patches/crowd-density-candidate.patch"
-          git -C research/port-work/core apply "$GITHUB_WORKSPACE/patches/crowd-density-candidate.patch"
+
           python3 "$GITHUB_WORKSPACE/scripts/apply-family-candidate.py" research/port-work/core
           git -C research/port-work/core diff --check
+          git -C research/port-work/core diff --stat
       - name: Compile candidate
         run: |
           cd browser-port
