@@ -32,6 +32,7 @@ jobs:
 
           python3 "$GITHUB_WORKSPACE/scripts/apply-family-candidate.py" research/port-work/core
           python3 "$GITHUB_WORKSPACE/scripts/apply-snowball-candidate.py" research/port-work/core
+          python3 "$GITHUB_WORKSPACE/scripts/apply-boundary-hotfix.py" research/port-work/core
           git -C research/port-work/core diff --check
           git -C research/port-work/core diff --stat
       - name: Compile snowball candidate
