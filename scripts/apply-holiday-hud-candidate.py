@@ -166,7 +166,7 @@ def character(s):
     HandleGenericImpact_553E00(direction.atan2_40F790(), dword_6FD9B0, kFP16Zero_6FD9E4, 0);""")
     return s
 def car(s):
-    s=once(s,"MATCH_FUNC(0x43D840)\nvoid Car_BC::HandleCarExplosion_43D840(s32 type)", """static void ClausopolisEvacuate(Ped* ped, Car_BC* car, bool driver)
+    s=once(s,"MATCH_FUNC(0x43d840)\nvoid Car_BC::HandleCarExplosion_43D840(s32 type)", """static void ClausopolisEvacuate(Ped* ped, Car_BC* car, bool driver)
 {
     if (!ped || !car) return;
     Fix16 x = car->field_50_car_sprite->field_14_xy.x;
@@ -204,7 +204,7 @@ def car(s):
     }
 }
 
-MATCH_FUNC(0x43D840)
+MATCH_FUNC(0x43d840)
 void Car_BC::HandleCarExplosion_43D840(s32 type)""")
     # Restrict the change to the explosion path, not scripted cleanup or vehicle despawn.
     s=once(s,"        KillContainedPeds_43DB80();\n\n        ApplyExplosionImpulse_443710",
