@@ -28,6 +28,11 @@ def ped(s):
         field_278_ped_state_1 == ped_state_1::immobilized_8 || field_208_invulnerability ||
         !field_168_game_object || field_16C_car) return;
     const bool player = PedTypeIs_45EDE0(ped_type::player_2);
+    if (player && field_15C_player && field_15C_player->HasPowerUp_434920(power_up_indices::Armor_3))
+    {
+        field_15C_player->DecPowerUp_434940(power_up_indices::Armor_3);
+        return;
+    }
     if (player && field_216_health > damage)
     {
         field_216_health -= damage;
@@ -222,8 +227,8 @@ def hud(s):
     if (bDo_show_instruments_67D64C)""","""    // Three recoveries are separate from the legacy life counter.
     const s32 used = gGame_0x40_67E008->field_38_orf1->GetPlayerPed_41D020()->field_269_unused;
     const s32 hearts = used < 0 ? 3 : (used >= 3 ? 0 : 3 - used);
-    swprintf(tmpBuff_67BD9C, L"HEARTS %d/3", hearts);
-    DrawText_5D7720(tmpBuff_67BD9C, (u32)440, (u32)52, gPlayerStatsFont_70646C, 8, 6, 0, 0);
+    for (s32 i = 0; i < 3; ++i)
+        DrawFigureScaled_5D7670(6, i < hearts ? 109 : 110, (u32)(448 + i * 23), (u32)52, kAngZero_706610, 2, 0, 0, 0);
     // Draw debug stuff
     if (bDo_show_instruments_67D64C)""")
     return s
