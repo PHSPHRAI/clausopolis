@@ -1,0 +1,58 @@
+name: Clausopolis 0.7.2 holiday HUD and impact candidate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build python3 git
+      - name: Fetch pinned upstream browser port and toolchain
+        run: |
+          git clone https://github.com/M1sterMo/gta2-browser.git browser-port
+          cd browser-port
+          git checkout --detach ad4cb1aa19eee9d764fb9747f494674b8bc128b6
+          mkdir -p research/toolchains
+          git clone https://github.com/emscripten-core/emsdk.git research/toolchains/emsdk
+          research/toolchains/emsdk/emsdk install 6.0.12
+          research/toolchains/emsdk/emsdk activate 6.0.12
+          git clone https://github.com/CriminalRETeam/gta2_re.git research/gta2_re
+          git -C research/gta2_re checkout --detach 02de8beeb766644417f195d360eba33af0ee491f
+          git clone https://github.com/twogood/unshield.git research/toolchains/unshield
+          git -C research/toolchains/unshield checkout --detach 0d1e7cb
+      - name: Prepare and apply pinned-revision candidate changes
+        run: |
+          cd browser-port
+          source research/toolchains/emsdk/emsdk_env.sh
+          python3 -c "import sys; sys.path.insert(0, 'scripts'); import build_port; build_port.prepare()"
+
+          python3 "$GITHUB_WORKSPACE/scripts/apply-family-candidate.py" research/port-work/core
+          python3 "$GITHUB_WORKSPACE/scripts/apply-snowball-candidate.py" research/port-work/core
+          python3 "$GITHUB_WORKSPACE/scripts/apply-boundary-hotfix.py" research/port-work/core
+          python3 -m py_compile "$GITHUB_WORKSPACE/scripts/apply-holiday-hud-candidate.py"
+          python3 "$GITHUB_WORKSPACE/scripts/apply-holiday-hud-candidate.py" research/port-work/core
+          git -C research/port-work/core diff --check
+          git -C research/port-work/core diff --stat
+      - name: Compile holiday impact candidate
+        run: |
+          cd browser-port
+          source research/toolchains/emsdk/emsdk_env.sh
+          python3 scripts/build_port.py --preset release --jobs 2
+          python3 -c "from pathlib import Path; p=Path('build/port/release'); assert (p/'gta2.wasm').read_bytes()[:8]==b'\\x00asm\\x01\\x00\\x00\\x00'; assert (p/'gta2.js').stat().st_size > 0"
+          sha256sum build/port/release/gta2.wasm build/port/release/gta2.js
+      - name: Package engine-only development artifact
+        run: |
+          mkdir -p candidate
+          cp browser-port/build/port/release/gta2.js browser-port/build/port/release/gta2.wasm candidate/
+          printf '%s\n' '0.7.2 holiday impact candidate. Compilation is not gameplay verification. No game assets included.' > candidate/BUILD_STATUS.txt
+          (cd candidate && sha256sum gta2.js gta2.wasm > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clausopolis-072-holiday-candidate
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 7
