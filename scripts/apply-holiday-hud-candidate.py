@@ -95,8 +95,9 @@ def ped(s):
     }""")
     return s
 def player(s):
-    return once(s,"if (field_2C4_player_ped->GetPedState_403990() == ped_state_1::dead_9 && !field_640_busted)",
+    s=once(s,"if (field_2C4_player_ped->GetPedState_403990() == ped_state_1::dead_9 && !field_640_busted)",
         "if ((field_2C4_player_ped->GetPedState_403990() == ped_state_1::dead_9 ||\n             field_2C4_player_ped->field_269_unused >= 3 ||\n             (field_28_bWastedOrBusted && !field_640_busted)) && !field_640_busted)")
+    return s
 def character(s):
     s=prepend(s,"void Char_B4::HandleGenericImpact_553E00(Ang16 ang, Fix16 a3, Fix16 a4, char_type a5)","""    if (!field_7C_pPed || !field_80_sprite_ptr ||
         field_7C_pPed->field_278_ped_state_1 == ped_state_1::immobilized_8 ||
@@ -222,7 +223,7 @@ def hud(s):
     const s32 used = gGame_0x40_67E008->field_38_orf1->GetPlayerPed_41D020()->field_269_unused;
     const s32 hearts = used < 0 ? 3 : (used >= 3 ? 0 : 3 - used);
     swprintf(tmpBuff_67BD9C, L"HEARTS %d/3", hearts);
-    DrawText_5D7720(tmpBuff_67BD9C, (u32)540, (u32)52, gPlayerStatsFont_70646C, 8, 6, 0, 0);
+    DrawText_5D7720(tmpBuff_67BD9C, (u32)440, (u32)52, gPlayerStatsFont_70646C, 8, 6, 0, 0);
     // Draw debug stuff
     if (bDo_show_instruments_67D64C)""")
     return s
