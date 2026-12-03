@@ -166,6 +166,53 @@ def character(s):
     HandleGenericImpact_553E00(direction.atan2_40F790(), dword_6FD9B0, kFP16Zero_6FD9E4, 0);""")
     return s
 def car(s):
+    s=once(s,"MATCH_FUNC(0x43D840)\nvoid Car_BC::HandleCarExplosion_43D840(s32 type)", """static void ClausopolisEvacuate(Ped* ped, Car_BC* car, bool driver)
+{
+    if (!ped || !car) return;
+    Fix16 x = car->field_50_car_sprite->field_14_xy.x;
+    Fix16 y = car->field_50_car_sprite->field_14_xy.y;
+    Fix16 z = car->field_50_car_sprite->field_1C_zpos;
+    // Reuse the native door position if the car has a usable door index.
+    ped->field_154_target_to_enter = car;
+    if (ped->FindUsableCarDoor_467090())
+        car->GetDoorWorldPosition_43B5A0(ped->field_24C_target_car_door, &x, &y);
+    if (driver && car->field_54_driver == ped) car->ClearDriver_4407F0();
+    ped->field_16C_car = 0;
+    ped->field_154_target_to_enter = 0;
+    ped->field_150_target_objective_car = 0;
+    ped->set_health_4039A0(100);
+    ped->PutOutFire();
+    ped->field_278_ped_state_1 = ped_state_1::walking_0;
+    ped->field_27C_ped_state_2 = ped_state_2::ped2_walking_0;
+    ped->SetObjective2_463830(objectives_enum::no_obj_0, 9999);
+    if (ped->field_168_game_object || ped->AllocCharB4_45C830(x, y, z))
+    {
+        ped->SetRemap_433C10(ped->get_remap_433BA0());
+        ped->field_208_invulnerability = 100;
+        if (!ped->PedTypeIs_45EDE0(ped_type::player_2))
+            ped->SetObjective(objectives_enum::objective_28, 9999);
+    }
+    else if (ped->PedTypeIs_45EDE0(ped_type::player_2))
+    {
+        // Exhausted character pool: request the native hospital recovery, not an invalid sprite access.
+        ped->field_269_unused = 3;
+    }
+    else
+    {
+        // No dangling vehicle reference if an exhausted character pool cannot render the evacuated ped.
+        ped->Deallocate_45EB60();
+    }
+}
+
+MATCH_FUNC(0x43D840)
+void Car_BC::HandleCarExplosion_43D840(s32 type)""")
+    # Restrict the change to the explosion path, not scripted cleanup or vehicle despawn.
+    s=once(s,"        KillContainedPeds_43DB80();\n\n        ApplyExplosionImpulse_443710",
+        """        if (field_54_driver) ClausopolisEvacuate(field_54_driver, this, true);
+        while (Ped* passenger = field_4_passengers_list.RemoveFirstPed_471320())
+            ClausopolisEvacuate(passenger, this, false);
+
+        ApplyExplosionImpulse_443710""")
     for old,new in [("AttachLight_443F30(171, 255, -10, -16)","AttachLight_443F30(171, 0x20FF40, -10, -16)"),("AttachLight_443F30(171, 255, -10, 32)","AttachLight_443F30(171, 0x20FF40, -10, 32)"),("AttachLight_443F30(173, 255, -10, -32)","AttachLight_443F30(173, 0x20FF40, -10, -32)")]:
         s=once(s,old,new)
     return s
